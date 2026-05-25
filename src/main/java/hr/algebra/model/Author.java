@@ -13,7 +13,7 @@ public class Author {
 
     private String name;
 
-    @OneToMany
+    @OneToMany(mappedBy = "author")
     private Set<Book> books = new HashSet<>();
 
     @ManyToMany
