@@ -7,6 +7,11 @@ import hr.algebra.util.JpaUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.EntityTransaction;
+import jakarta.persistence.Query;
+
+
+
+import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
@@ -14,7 +19,13 @@ public class Main {
 
         Long authorId = createAuthor("Jozo");
         Long publisherId = createPublisher("Janko");
-        createBook("Lovci u sumi", authorId, publisherId);
+        Long bookId = createBook("Lovci u sumi", authorId, publisherId);
+        selectAuthorsWithBooks();
+        updateBookTitle(bookId, "Crvenkapica");
+        Long bid2 = createBook("Test", authorId, publisherId);
+        selectAuthorsWithBooks();
+        deleteBook(bid2);
+        selectAuthorsWithBooks();
     }
 
     public static Long createAuthor(String name) {
@@ -63,7 +74,7 @@ public class Main {
         return null;
     }
 
-    public static void createBook(String title, Long authorId, Long publisherId) {
+    public static Long createBook(String title, Long authorId, Long publisherId) {
         EntityTransaction tx = null;
 
         try(EntityManager em = JpaUtil.getEntityManager()) {
@@ -89,13 +100,14 @@ public class Main {
 
             tx.commit();
 
+            return book.getId();
         } catch (Exception e) {
             if(tx != null) {
                 tx.rollback();
             }
             e.printStackTrace();
         }
-
+        return  null;
     }
 
     public static void connectAuthorPublisher(Long authorId, Long publisherId) {
@@ -114,6 +126,65 @@ public class Main {
 
             author.getPublishers().add(publisher);
             publisher.getAuthors().add(author);
+
+            tx.commit();
+        } catch (Exception e) {
+            if(tx != null) {
+                tx.rollback();
+            }
+            e.printStackTrace();
+        }
+    }
+
+    public static void selectAuthorsWithBooks() {
+        try(EntityManager em = JpaUtil.getEntityManager()) {
+
+            Query query = em.createQuery("SELECT a FROM Author a");
+            List<Author> authors = query.getResultList();
+            System.out.println("Authors and their books:");
+            for (Author author : authors) {
+                System.out.println(author.getName());
+                for (Book book : author.getBooks()) {
+                    System.out.println(book.getTitle());
+                }
+            }
+
+        }
+    }
+
+    public static void updateBookTitle(Long bookId, String newTitle) {
+        EntityTransaction tx = null;
+
+        try(EntityManager em = JpaUtil.getEntityManager()) {
+            tx = em.getTransaction();
+            tx.begin();
+
+            Book book = em.find(Book.class, bookId);
+            if(book != null) {
+                book.setTitle(newTitle);
+                em.merge(book);
+            }
+
+            tx.commit();
+        } catch (Exception e) {
+            if(tx != null) {
+                tx.rollback();
+            }
+            e.printStackTrace();
+        }
+    }
+
+    public static void deleteBook(Long bookId) {
+        EntityTransaction tx = null;
+
+        try(EntityManager em = JpaUtil.getEntityManager()) {
+            tx = em.getTransaction();
+            tx.begin();
+
+            Book book = em.find(Book.class, bookId);
+            if(book != null) {
+                em.remove(book);
+            }
 
             tx.commit();
         } catch (Exception e) {
